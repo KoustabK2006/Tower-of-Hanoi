@@ -11,7 +11,7 @@
 
 body {
     background-color: beige;
-    background-image: url("images/background2.jpg");
+    background-image: url("assets/background.jpg");
     background-size: cover;
     background-position: center;
     display: flex;
