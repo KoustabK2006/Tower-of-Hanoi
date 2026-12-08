@@ -1,4 +1,4 @@
-# 🧱 Sort the Blocks Puzzle
+# 🧱 Tower of Hanoi
 
 **A Tower of Hanoi twist: the blocks start in random order across three sticks, and you must sort them into one perfect tower in as few moves and as little time as possible.**
 
