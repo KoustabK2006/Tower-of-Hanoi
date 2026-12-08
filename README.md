@@ -1,37 +1,42 @@
-# 🧱 Tower of Hanoi
+# 🗼 Tower of Hanoi
 
-**A Tower of Hanoi twist: the blocks start in random order across three sticks, and you must sort them into one perfect tower in as few moves and as little time as possible.**
+**A Tower of Hanoi puzzle with a twist: six wooden disks start scattered across three towers, and you must stack them all on any one of them.**
 
 ---
 
 ## ✨ Features
 
-- 🎲 **Randomized start**: every shuffle scatters 6 blocks across 3 sticks, so no two games are the same
-- 🧠 **Tower of Hanoi logic**: lift one block at a time, place it on any stick
-- 🔢 **Live stack display**: each stick shows its block order (bottom → top) in real time
-- 📊 **Score on completion**: total **moves** and **time** are shown when you solve it
-- 🟢 **Win highlight**: the solved stick's display turns green
-- 🔄 **One-click reshuffle**: restart with a fresh random layout anytime
-- 🪷 **Animated Lotus logo** with social links, built in pure CSS
+- 🎲 **Random start**: disks are dealt randomly across the three towers, always in a legal order
+- 🏁 **Any tower wins**: build the full stack wherever your strategy takes you
+- 🖱️ **Two ways to move**: click or tap to lift and place, or drag and drop
+- ⌨️ **Keyboard controls**: play, undo and reset without a mouse
+- ↩️ **Unlimited undo**: step back through your moves with `Z`
+- 💡 **Visual hints**: valid targets glow green and illegal moves shake the tower
+- 📊 **Results screen**: shows the winning tower, move count and time taken
+- 🪵 **Wooden look with glass UI**: turned-wood disks, a walnut base and frosted panels
+- 📱 **Responsive layout**: adapts to desktops, tablets and phones
+- 🪷 **Animated Lotus logo**: blooms on its own and reveals social links when clicked
 
 ---
 
 ## 🎯 How to Play
 
-1. Press **START** to begin the timer.
-2. Press the **⏫ button** under a stick to **lift** its top block.
-3. Press the **⏬ button** under any stick to **place** the block there.
-4. Repeat until one stick reads **`1 2 3 4 5 6`** (largest at the bottom, smallest on top).
+The six disks are numbered by size here, from **1** (smallest) to **6** (largest).
+
+### Objective
+
+Move all six disks onto **a single tower**, with the largest at the bottom and the smallest on top.
 
 ### 📏 Rules
 
 | Rule | Description |
 |------|-------------|
-| ☝️ One at a time | Lift one block, then place it before lifting another |
-| 🚫 No big on small | A larger block must never sit on top of a smaller one |
-| 🏁 Goal | Build the stack `1 → 6` (bottom → top) on any stick |
+| ☝️ One at a time | Only one disk can be moved in each turn |
+| 🔝 Top disk only | You can lift only the top disk of a tower |
+| 🚫 No big on small | A disk can go on an empty tower or on a larger disk |
+| 🏁 Goal | All six disks stacked on any one tower |
 
-> Block **1** is the widest and block **6** is the narrowest. The display under each stick lists blocks from bottom to top.
+The timer starts with your first move and stops when the puzzle is solved.
 
 ---
 
@@ -39,36 +44,52 @@
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/KoustabK2006/<repo-name>.git
+   git clone https://github.com/KoustabK2006/Tower-of-Hanoi.git
    ```
 2. **Open the project folder**
    ```bash
-   cd <repo-name>
+   cd Tower-of-Hanoi
    ```
-3. **Run the game**: open `index.html` in any modern browser (or use the VS Code *Live Server* extension).
+3. **Run the game**: open `index.html` in any modern browser, or use the VS Code *Live Server* extension.
 
-No installs, no build step, no dependencies.
+No installation or build step is needed. An internet connection is required to load the icons and fonts.
 
 ---
 
 ## 🧩 Usage
 
-| Control | Action |
-|---------|--------|
-| `START` | Starts the timer and enables the stick buttons |
-| ⏫ (under a stick) | Lifts the top block of that stick |
-| ⏬ (under a stick) | Places the held block on that stick |
-| 🔄 (top right) | Reshuffles blocks and resets the game |
+### 🖱️ Mouse and Touch
+
+| Action | Result |
+|--------|--------|
+| Click or tap a tower | Lifts its top disk |
+| Click or tap another tower | Places the lifted disk there |
+| Click or tap the same tower | Puts the disk back |
+| Drag a top disk onto a tower | Moves it directly |
+| 🔄 button (top right) | Deals a new puzzle |
+| **Play Again** | Starts a new round after winning |
+
+### ⌨️ Keyboard
+
+| Key | Action |
+|-----|--------|
+| `1` `2` `3` | Lift from or place on that tower |
+| `Tab` then `Enter` / `Space` | Select a tower and act on it |
+| `Esc` | Cancel the current selection |
+| `Z` | Undo the last move |
+| `R` | Reset with a new puzzle |
 
 ---
 
 ## 🧠 How It Works
 
-- The board is a 3 × 6 matrix (`block[stick][position]`), where `0` means empty and `1–6` is the block size.
-- `randomSeries()` drops blocks 1–6 onto random sticks.
-- `grabUp()` removes the top block of a stick and holds it above that stick.
-- `grabDown()` writes the held block onto the chosen stick and increments the move counter.
-- `refreshBlock()` and `refreshDisplay()` sync the matrix to the DOM and check whether any stick equals `1 2 3 4 5 6`.
+- **State**: each tower is an array used as a stack, stored bottom to top (`towers = [[], [], []]`).
+- **Dealing**: `dealRandomAscending()` places disks from largest to smallest on random towers, so every starting stack is legal. It deals again if the puzzle starts already solved.
+- **Move check**: `canPlace()` allows a move only onto an empty tower or a larger disk.
+- **Rendering**: `render()` rebuilds the towers from the state after each change.
+- **Undo**: every move is saved in a `history` array, and `undoMove()` reverses the latest one.
+- **Win check**: `checkWin()` looks for a tower holding all disks in the correct order.
+- **Drag and drop**: built with Pointer Events, so the same code handles mouse and touch.
 
 ---
 
@@ -76,27 +97,30 @@ No installs, no build step, no dependencies.
 
 | What | Where | Example |
 |------|-------|---------|
-| Stick colour | `--lightColor` in `game-style.css` | `#d59b72` |
-| Base plate colour | `--darkColor` in `game-style.css` | `#663819` |
-| Block widths | `.block1` to `.block6` in `game-style.css` | `width: 16vw` |
-| Block colours | `.block1, ... .block6` gradient in `game-style.css` | `#985527 → #a6704e` |
+| Number of disks (3 to 6) | `DISK_COUNT` in `main.js` | `const DISK_COUNT = 4;` |
+| Disk widths and colours | `.disk-1` to `.disk-6` in `game-style.css` | `width` and `background-image` |
+| Tower stick colour | `.tower-stick` in `game-style.css` | gradient stops |
+| Base colour | `.wood-base` in `game-style.css` | gradient stops |
+| Glass panel tint | `--glass-bg` in `game-style.css` | `rgba(255, 255, 255, 0.16)` |
 | Page background | `body` in `body-style.css` | `assets/background.jpg` |
-| Logo size | `.logo` transform in `logo-style.css` | `scale(0.4)` |
+| Logo size | `transform` on `.logo` in `logo-style.css` | `scale(0.4)` |
+| Logo bloom timing | `BLOOM_MS`, `UNBLOOM_MS` in `index.html` | `7500`, `2500` |
 
 ---
 
 ## 📁 Project Structure
 
 ```
-Sort-the-Blocks-Puzzle/
+Tower-of-Hanoi/
 ├── assets/
+│   ├── screenshots/      # Images used in this README
 │   ├── background.jpg
 │   └── icon-512x512.png
-├── index.html        # Page layout and block markup
-├── body-style.css    # Page, header and button styling
-├── game-style.css    # Sticks, plates and block styling
-├── logo-style.css    # Animated Lotus logo
-├── main.js           # Game state, shuffle and move logic
+├── index.html            # Page layout and logo animation script
+├── body-style.css        # Page, header and reset button styling
+├── game-style.css        # Board, towers, disks and win screen
+├── logo-style.css        # Animated Lotus logo
+├── main.js               # Game state, moves, controls and win logic
 ├── LICENSE
 └── README.md
 ```
@@ -106,10 +130,18 @@ Sort-the-Blocks-Puzzle/
 ## 🛠️ Built With
 
 - **HTML5**: structure
-- **CSS3**: layout, gradients, transitions
+- **CSS3**: gradients, animations and backdrop blur
 - **Vanilla JavaScript**: game logic, no frameworks
 - **Font Awesome**: icons
 - **Google Fonts**: Kanit, Raleway, Josefin Sans, Varela Round
+
+---
+
+## 📸 Preview
+
+### 🎮 Gameplay
+
+![Gameplay screen with disks spread across three towers](assets/preview.png)
 
 ---
 
