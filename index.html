@@ -150,6 +150,20 @@
       </div>
     </div>
 
+    <script>
+        const logo = document.querySelector(".logo");
+        const BLOOM_MS = 7500;
+        const UNBLOOM_MS = 2500;
+
+        function cycleBloom(shouldBloom) {
+          logo.classList.toggle("bloomed", shouldBloom);
+             setTimeout(
+                 () => cycleBloom(!shouldBloom),
+                shouldBloom ? BLOOM_MS : UNBLOOM_MS,
+            );
+        }
+        setTimeout(() => cycleBloom(true), UNBLOOM_MS);
+      </script>
     <script src="main.js"></script>
   </body>
 </html>
