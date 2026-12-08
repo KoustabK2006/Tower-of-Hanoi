@@ -1,128 +1,518 @@
 :root {
     --lightColor: #d59b72;
     --darkColor: #663819;
+    --glass-bg: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.16) 0%,
+        rgba(255, 255, 255, 0.06) 50%,
+        rgba(255, 255, 255, 0.02) 100%
+    );
 }
 
-.body {
-    width: 100vw;
-    height: 75vh;
-    margin-top: 15vh;
-    display: flex;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: space-around;
-    align-items: center;
-}
-
-.element {
-    width: 27.5vw;
-    height: 75vh;
-    border-radius: 40px;
+.board {
+    position: relative;
+    width: min(92vw, 1120px);
+    margin-top: 96px;
+    padding: 30px 36px 34px;
+    border-radius: 38px;
     display: flex;
     flex-direction: column;
-    justify-content: space-evenly;
-    align-items: center;
-    box-shadow: 0px 0px 20px 10px #000000AA;
-    backdrop-filter: blur(40px);
-    transition: all ease-in-out 300ms;
+    gap: 24px;
+    background: var(--glass-bg);
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    box-shadow:
+        0 24px 55px rgba(0, 0, 0, 0.48),
+        inset 0 1px 1px rgba(255, 255, 255, 0.45),
+        inset 0 -14px 28px rgba(0, 0, 0, 0.18);
+    -webkit-backdrop-filter: blur(28px) saturate(135%);
+    backdrop-filter: blur(28px) saturate(135%);
+    overflow: hidden;
+    user-select: none;
+    z-index: 5;
 }
 
-.float {
-    height: 2.5vh;
-    width: 25vw;
+/* Unified Playfield */
+.stage {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 8px;
+}
+
+.towers-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    align-items: end;
+    padding: 0 16px;
+}
+
+.tower-zone {
     position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    height: 360px;
+    border-radius: 22px 22px 0 0;
+    cursor: pointer;
+    outline: none;
+    transition: background 200ms ease, box-shadow 200ms ease;
 }
 
-.holder {
-    width: 25vw;
-    height: 35vh;
+.tower-zone:hover,
+.tower-zone:focus-visible {
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.tower-zone.tower-selected {
+    background: rgba(255, 245, 214, 0.09);
+    box-shadow: inset 0 0 24px rgba(255, 232, 178, 0.14);
+}
+
+.tower-zone.tower-valid-target {
+    background: rgba(167, 243, 208, 0.09);
+    box-shadow: inset 0 0 22px rgba(110, 231, 183, 0.16);
+}
+
+.tower-zone.tower-invalid-target {
+    background: rgba(254, 178, 178, 0.08);
+    animation: invalidShake 340ms ease;
+}
+
+/* Floating slot above each tower */
+.float-slot {
+    height: 44px;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+    z-index: 4;
+}
+
+.float-slot .disk {
+    filter: drop-shadow(0 14px 16px rgba(0, 0, 0, 0.48));
+    animation: floatBob 1.8s ease-in-out infinite;
+}
+
+/* Tower stick + stacked wooden blocks */
+.tower-assembly {
+    position: relative;
+    width: 100%;
+    height: 278px;
     display: flex;
     flex-direction: column;
     justify-content: flex-end;
     align-items: center;
-    transition: all ease-in-out 300ms;
 }
 
-.display1, .display2, .display3 {
-    height: 5vh;
-    width: 16vw;
-    background-color: #EAEACF;
-    backdrop-filter: blur(10px);
-    box-shadow: 0px 15px 20px -5px #00000050,
-                inset -10px 0px 20px 0px #00000050,
-                inset 10px 0px 20px 0px #00000050;
-    border-radius: 10px;
+.tower-stick {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 26px;
+    height: 262px;
+    border-radius: 12px 12px 0 0;
+    z-index: 1;
+    background-image:
+        repeating-linear-gradient(
+            90deg,
+            rgba(70, 32, 10, 0.09) 0px,
+            rgba(70, 32, 10, 0.09) 1px,
+            transparent 1px,
+            transparent 4px
+        ),
+        linear-gradient(
+            90deg,
+            #78421e 0%,
+            #b6794c 22%,
+            #e5b388 38%,
+            #c68757 62%,
+            #7b4520 86%,
+            #532a10 100%
+        );
+    box-shadow:
+        5px 0 12px rgba(0, 0, 0, 0.38),
+        inset 0 2px 3px rgba(255, 235, 210, 0.45);
+}
+
+/* Subtle base collar where each dowel meets the walnut board */
+.tower-stick::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: -6px;
+    right: -6px;
+    height: 7px;
+    border-radius: 4px 4px 0 0;
+    background: linear-gradient(180deg, #5b3014, #381b09);
+    box-shadow: 0 -1px 3px rgba(0, 0, 0, 0.35);
+}
+
+.blocks-stack {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    flex-direction: column-reverse;
+    align-items: center;
+}
+
+/* Realistic Turned Wood Blocks */
+.disk {
+    height: 32px;
+    border-radius: 12px;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow:
+        0 5px 10px rgba(0, 0, 0, 0.42),
+        inset 0 2px 2px rgba(255, 238, 214, 0.48),
+        inset 0 -4px 6px rgba(42, 18, 5, 0.55);
+    border-top: 1px solid rgba(255, 224, 190, 0.35);
+    border-bottom: 1px solid rgba(40, 16, 4, 0.68);
+    transition: transform 180ms ease, filter 180ms ease, opacity 180ms ease;
+    touch-action: none;
+}
+
+/* Subtle center grain highlight where the dowel passes through */
+.disk::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    width: 24px;
+    height: 4px;
+    border-radius: 50%;
+    /* background: rgba(40, 16, 4, 0.28); */
+    pointer-events: none;
+}
+
+.disk.top-disk {
+    cursor: grab;
+}
+
+.disk.top-disk:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.disk.just-dropped {
+    animation: dropSettle 280ms cubic-bezier(0.22, 1.25, 0.36, 1);
+}
+
+.disk.dragging {
+    position: fixed;
+    z-index: 1000;
+    pointer-events: none;
+    cursor: grabbing;
+    transform: scale(1.04);
+    filter: drop-shadow(0 18px 22px rgba(0, 0, 0, 0.55));
+    transition: none;
+}
+
+.disk.drag-ghost {
+    opacity: 0.25;
+}
+
+/* Disk sizes: 1 = smallest (top), 6 = largest (bottom) */
+.disk-1 {
+    width: clamp(64px, 7.5vw, 96px);
+    background-image:
+        repeating-linear-gradient(
+            -2deg,
+            rgba(45, 18, 4, 0.06) 0px,
+            rgba(45, 18, 4, 0.06) 2px,
+            transparent 2px,
+            transparent 5px
+        ),
+        linear-gradient(90deg, #9d6138 0%, #d39264 28%, #e8b58a 48%, #c78759 76%, #8a522d 100%);
+}
+
+.disk-2 {
+    width: clamp(84px, 10vw, 128px);
+    background-image:
+        repeating-linear-gradient(
+            2deg,
+            rgba(45, 18, 4, 0.07) 0px,
+            rgba(45, 18, 4, 0.07) 2px,
+            transparent 2px,
+            transparent 5px
+        ),
+        linear-gradient(90deg, #91552d 0%, #c88455 28%, #dfa679 48%, #bd7a4c 76%, #7f4925 100%);
+}
+
+.disk-3 {
+    width: clamp(104px, 12.5vw, 160px);
+    background-image:
+        repeating-linear-gradient(
+            -2deg,
+            rgba(45, 18, 4, 0.07) 0px,
+            rgba(45, 18, 4, 0.07) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(90deg, #854b25 0%, #bd7747 28%, #d6986a 48%, #b26e3f 76%, #74401e 100%);
+}
+
+.disk-4 {
+    width: clamp(124px, 15vw, 192px);
+    background-image:
+        repeating-linear-gradient(
+            2deg,
+            rgba(45, 18, 4, 0.08) 0px,
+            rgba(45, 18, 4, 0.08) 2px,
+            transparent 2px,
+            transparent 6px
+        ),
+        linear-gradient(90deg, #79421e 0%, #b16b3b 28%, #cb8a5c 48%, #a66233 76%, #693818 100%);
+}
+
+.disk-5 {
+    width: clamp(144px, 17.5vw, 224px);
+    background-image:
+        repeating-linear-gradient(
+            -2deg,
+            rgba(45, 18, 4, 0.08) 0px,
+            rgba(45, 18, 4, 0.08) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(90deg, #6e3a19 0%, #a56030 28%, #c07d4f 48%, #9a572a 76%, #5f3113 100%);
+}
+
+.disk-6 {
+    width: clamp(164px, 20vw, 256px);
+    background-image:
+        repeating-linear-gradient(
+            2deg,
+            rgba(45, 18, 4, 0.09) 0px,
+            rgba(45, 18, 4, 0.09) 2px,
+            transparent 2px,
+            transparent 7px
+        ),
+        linear-gradient(90deg, #623215 0%, #985527 28%, #b37143 48%, #8f4e22 76%, #562b10 100%);
+}
+
+/* Continuous Walnut Wood Base */
+.wood-base {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: center;
+    height: 40px;
+    padding: 0 16px;
+    border-radius: 12px 12px 8px 8px;
+    background-image:
+        repeating-linear-gradient(
+            90deg,
+            rgba(255, 220, 180, 0.04) 0px,
+            rgba(255, 220, 180, 0.04) 3px,
+            rgba(20, 8, 2, 0.1) 3px,
+            rgba(20, 8, 2, 0.1) 6px,
+            transparent 6px,
+            transparent 14px
+        ),
+        linear-gradient(
+            180deg,
+            #8d532a 0%,
+            #6a3a1a 28%,
+            #4c2710 82%,
+            #321808 100%
+        );
+    border-top: 1px solid rgba(255, 214, 174, 0.38);
+    border-bottom: 4px solid #261105;
+    box-shadow:
+        0 16px 28px rgba(0, 0, 0, 0.55),
+        inset 0 2px 2px rgba(255, 220, 185, 0.32),
+        inset 0 -4px 8px rgba(0, 0, 0, 0.45);
+}
+
+.base-label {
     text-align: center;
-    font-size: 32px;
-    word-spacing: 1vw;
-    transition: all ease-in-out 300ms;
-    user-select: none;
+    font-size: 14px;
+    letter-spacing: 0.8px;
+    color: rgba(247, 232, 208, 0.85);
+    text-shadow: 0 -1px 1px rgba(0, 0, 0, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
 }
 
-.place {
-    height: 60px;
-    width: 120px;
-    font-size: 32px;
-    background-color: #EAEACF;
-    border: none;
-    border-radius: 10px;
-    box-shadow: 0px 15px 20px -5px #00000050,
-                inset -10px 0px 20px 0px #00000050,
-                inset 10px 0px 20px 0px #00000050;
-    display: none;
-    transition: all ease-in 300ms;
+.goal-tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(255, 235, 195, 0.18);
+    border: 1px solid rgba(255, 225, 175, 0.35);
+    color: #ffe6b8;
+}
+
+/* Victory Overlay inside the Board */
+.win-banner {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(18, 12, 8, 0.45);
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 260ms ease;
+}
+
+.win-banner.visible {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+.win-card {
+    padding: 30px 38px;
+    border-radius: 28px;
+    text-align: center;
+    background: linear-gradient(
+        145deg,
+        rgba(255, 255, 255, 0.22),
+        rgba(255, 255, 255, 0.08)
+    );
+    border: 1px solid rgba(255, 255, 255, 0.4);
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.5);
+    color: #fbf9ee;
+}
+
+.win-icon {
+    font-size: 42px;
+    color: #ffd166;
+    margin-bottom: 8px;
+    text-shadow: 0 4px 14px rgba(255, 209, 102, 0.45);
+}
+
+.win-title {
+    font-size: 30px;
+    margin-bottom: 6px;
+}
+
+.win-details {
+    font-size: 16px;
+    opacity: 0.9;
+    margin-bottom: 20px;
+}
+
+.win-replay {
+    padding: 10px 26px;
+    border-radius: 14px;
+    border: 1px solid rgba(255, 255, 255, 0.55);
+    background: #EAEACF;
+    color: #2f1b0c;
+    font-size: 17px;
     cursor: pointer;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.3);
+    transition: transform 160ms ease, background 180ms ease;
 }
 
-.holder .stick {
-    width: 25px;
-    height: 15vh;
-    border-radius: 10px 10px 0px 0px;
-    background-color: var(--lightColor);
-    transition: all ease-in-out 300ms;
+.win-replay:hover {
+    transform: translateY(-2px);
+    background: #f5f5df;
 }
 
-
-.holder .plate {
-    width: 22vw;
-    height: 25px;
-    border-radius: 10px 10px 0px 0px;
-    background-color: var(--darkColor);
-    transition: all ease-in-out 300ms;
+/* Animations */
+@keyframes floatBob {
+    0%, 100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-5px);
+    }
 }
 
-.block1, .block2, .block3, .block4, .block5, .block6 {
-    height: 2.5vh;
-    border-radius: 10px 10px 0px 0px;
-    background: linear-gradient(0deg, #985527, #a6704e);
+@keyframes dropSettle {
+    0% {
+        transform: translateY(-38px) scale(1.02);
+        opacity: 0.85;
+    }
+    70% {
+        transform: translateY(2px) scale(0.99);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(0) scale(1);
+    }
 }
 
-.block1 {
-    width: 16vw;
+@keyframes invalidShake {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-7px); }
+    40% { transform: translateX(7px); }
+    60% { transform: translateX(-5px); }
+    80% { transform: translateX(5px); }
 }
 
-.block2 {
-    width: 14vw;
+/* Responsive Adjustments */
+@media (max-width: 880px) {
+    .board {
+        margin-top: 44px;
+        padding: 18px 16px 22px;
+        border-radius: 28px;
+    }
 }
 
-.block3 {
-    width: 12vw;
-}
+@media (max-width: 600px) {
+    .board {
+        width: 96vw;
+        padding: 14px 10px 18px;
+        border-radius: 24px;
+    }
 
-.block4 {
-    width: 10vw;
-}
+    .towers-row {
+        gap: 6px;
+        padding: 0 6px;
+    }
 
-.block5 {
-    width: 8vw;
-}
+    .tower-zone {
+        height: 265px;
+    }
 
-.block6 {
-    width: 6vw;
-}
+    .tower-assembly {
+        height: 205px;
+    }
 
-.block0 {
-    width: 25px;
-    height: 2.5vh;
-    background-color: var(--lightColor); /* d1a585 */
+    .tower-stick {
+        width: 16px;
+        height: 194px;
+    }
+
+    .disk {
+        height: 23px;
+        border-radius: 8px;
+    }
+
+    .disk::after {
+        width: 16px;
+    }
+
+    .disk-1 { width: 42px; }
+    .disk-2 { width: 54px; }
+    .disk-3 { width: 66px; }
+    .disk-4 { width: 78px; }
+    .disk-5 { width: 90px; }
+    .disk-6 { width: 102px; }
+
+    .wood-base {
+        padding: 0 6px;
+        height: 36px;
+    }
+
+    .base-label {
+        font-size: 12px;
+    }
+
+    .goal-tag {
+        display: none;
+    }
 }

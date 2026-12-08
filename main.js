@@ -1,204 +1,373 @@
+// Tower of Hanoi - Random Ascending Distribution & Classic Size Rule
 
-// Block Puzzle Game Functionality
+(() => {
+  const DISK_COUNT = 6;
+  const towers = [[], [], []];
+  let selectedTower = null;
+  let moves = 0;
+  let seconds = 0;
+  let timerId = null;
+  let hasStarted = false;
+  let hasWon = false;
+  let history = [];
+  let lastDropped = null; // { tower, disk }
 
-let block = [
-              [0, 0, 0, 0, 0, 0],
-              [0, 0, 0, 0, 0, 0],
-              [0, 0, 0, 0, 0, 0]
-            ];
-let button = "up";
-let grabbedBlock = 0;
-let reservedBlockNumber = 0;
-let moves = 0;
-let time = 0;
+  // DOM References
+  const towerZones = Array.from(document.querySelectorAll(".tower-zone"));
+  const stackEls = [0, 1, 2].map((i) => document.getElementById(`stack-${i}`));
+  const floatEls = [0, 1, 2].map((i) => document.getElementById(`float-${i}`));
+  const resetBtn = document.getElementById("reset-btn");
+  const winBanner = document.getElementById("win-banner");
+  const winDetails = document.getElementById("win-details");
+  const playAgainBtn = document.getElementById("play-again-btn");
 
-function startGame() {
-    time = 0;
-    setInterval(function() {
-        time++;
+  function formatTime(totalSeconds) {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  }
+
+  function startTimerIfNeeded() {
+    if (hasStarted || hasWon) return;
+    hasStarted = true;
+    timerId = setInterval(() => {
+      seconds++;
     }, 1000);
-    document.querySelector(".starter").style.opacity = "0";
-    document.querySelectorAll(".place").forEach(element => {
-        element.style.display = "block";
-    });
-}
+  }
 
-function randomSeries() {
-
-    block = [
-            [0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0],
-            [0, 0, 0, 0, 0, 0]
-            ];
-
-
-    stick1 = 0;
-    stick2 = 0;
-    stick3 = 0;
-    
-    for(let i = 1; i <= 6; i++) {
-        let random = Math.floor(Math.random() * 3);
-        if(random == 1) {
-            block[random][stick1] = i;
-            stick1++;
-        } else if(random == 2) {
-            block[random][stick2] = i;
-            stick2++;
-        } else {
-            block[random][stick3] = i;
-            stick3++;
-        }
+  function stopTimer() {
+    if (timerId !== null) {
+      clearInterval(timerId);
+      timerId = null;
     }
-}
+  }
 
-function refreshBlock() {
+  function canPlace(disk, targetTower) {
+    const stack = towers[targetTower];
+    return stack.length === 0 || disk < stack[stack.length - 1];
+  }
 
-    for(let i = 0; i < 3; i++) {
-        for(let j = 0; j < 6; j++) {
-            let series = document.querySelector("#stick"+(i+1)+"-block"+(j+1));
-            switch(block[i][j]) {
-                case 0 : {
-                    series.className = "block0";
-                } break;
-                case 1 : {
-                    series.className = "block1";
-                } break;
-                case 2 : {
-                    series.className = "block2";
-                } break;
-                case 3 : {
-                    series.className = "block3";
-                } break;
-                case 4 : {
-                    series.className = "block4";
-                } break;
-                case 5 : {
-                    series.className = "block5";
-                } break;
-                case 6 : {
-                    series.className = "block6";
-                } break;
-            }
-        }
+  function isTowerSorted(stack) {
+    if (stack.length !== DISK_COUNT) return false;
+    for (let idx = 0; idx < DISK_COUNT; idx++) {
+      if (stack[idx] !== DISK_COUNT - idx) {
+        return false;
+      }
     }
-}
+    return true;
+  }
 
-function refreshDisplay() {
+  function dealRandomAscending() {
+    // Distribute largest (DISK_COUNT) down to smallest (1) randomly across the 3 towers.
+    // Because larger disks are placed first, every tower starts in valid ascending order (bottom->top: large->small).
+    do {
+      towers[0] = [];
+      towers[1] = [];
+      towers[2] = [];
 
-    let display = ["", "", ""];
+      for (let size = DISK_COUNT; size >= 1; size--) {
+        const randomTower = Math.floor(Math.random() * 3);
+        towers[randomTower].push(size);
+      }
+    } while (
+      isTowerSorted(towers[0]) ||
+      isTowerSorted(towers[1]) ||
+      isTowerSorted(towers[2])
+    );
+  }
 
-    for(let i = 0; i < 3; i++) {
-        for(let j = 0; j < 6; j++) {
-            if(block[i][j] != 0) {
-                display[i] = display[i] + block[i][j] + " ";
-            }
+  function createDiskElement(size, isTop = false) {
+    const el = document.createElement("div");
+    el.className = `disk disk-${size}`;
+    if (isTop) el.classList.add("top-disk");
+    el.dataset.size = String(size);
+    return el;
+  }
+
+  function render() {
+    for (let i = 0; i < 3; i++) {
+      const stackEl = stackEls[i];
+      const floatEl = floatEls[i];
+      const zoneEl = towerZones[i];
+
+      stackEl.innerHTML = "";
+      floatEl.innerHTML = "";
+      zoneEl.classList.remove("tower-selected", "tower-valid-target");
+
+      const stack = towers[i];
+      const isSelected = selectedTower === i;
+
+      if (isSelected && stack.length > 0) {
+        zoneEl.classList.add("tower-selected");
+        const liftedSize = stack[stack.length - 1];
+        const floatDisk = createDiskElement(liftedSize, true);
+        floatDisk.dataset.tower = String(i);
+        floatEl.appendChild(floatDisk);
+
+        for (let j = 0; j < stack.length - 1; j++) {
+          stackEl.appendChild(createDiskElement(stack[j], false));
         }
+      } else {
+        if (selectedTower !== null && selectedTower !== i) {
+          const movingDisk =
+            towers[selectedTower][towers[selectedTower].length - 1];
+          if (canPlace(movingDisk, i)) {
+            zoneEl.classList.add("tower-valid-target");
+          }
+        }
+
+        for (let j = 0; j < stack.length; j++) {
+          const isTop = j === stack.length - 1;
+          const diskEl = createDiskElement(stack[j], isTop);
+          if (isTop) {
+            diskEl.dataset.tower = String(i);
+          }
+          if (
+            lastDropped &&
+            lastDropped.tower === i &&
+            lastDropped.disk === stack[j] &&
+            isTop
+          ) {
+            diskEl.classList.add("just-dropped");
+          }
+          stackEl.appendChild(diskEl);
+        }
+      }
     }
 
-    for(let i = 0; i < 3; i++) {
-        let show = document.querySelector(".display"+(i+1));
-        display[i] = display[i].substring(0, display[i].length-1);
-        show.innerHTML = display[i];
-        if(display[i] == "1 2 3 4 5 6") {
-            document.querySelector(".starter").style.opacity = "1";
-            document.querySelector(".starter").innerHTML = "Moves : "+moves+"\nTime : "+time+"s";
-            document.querySelector(".display"+(i+1)).style.backgroundColor = "#00ff0090";
-        }
+    lastDropped = null;
+  }
+
+  function triggerInvalidTower(towerIndex) {
+    const zone = towerZones[towerIndex];
+    zone.classList.remove("tower-invalid-target");
+    void zone.offsetWidth;
+    zone.classList.add("tower-invalid-target");
+  }
+
+  function executeMove(fromTower, toTower) {
+    if (fromTower === toTower) {
+      selectedTower = null;
+      render();
+      return true;
     }
 
-    button = "up";
+    const movingDisk = towers[fromTower][towers[fromTower].length - 1];
+    if (!canPlace(movingDisk, toTower)) {
+      triggerInvalidTower(toTower);
+      return false;
+    }
 
-}
-
-function grabUp(stickNumber, blockPosition, blockNumber) {
-
-    console.log(stickNumber+" - "+blockPosition+" - "+blockNumber);
-    block[stickNumber][blockPosition-1] = 0;
-    reservedBlockNumber = blockNumber;
-    refreshBlock();
-    refreshDisplay();
-
-    
-    document.querySelector(".float"+(stickNumber+1)).className = "float"+(stickNumber+1)+" block"+blockNumber;
-    document.querySelector(".place"+(stickNumber+1)).style.boxShadow = "inset 0px 15px 20px -5px #00000050, inset -10px 0px 20px 0px #00000050, inset 10px 0px 20px 0px #00000050";
-    document.querySelector(".place1 a").className = "fa-solid fa-angles-down";
-    document.querySelector(".place2 a").className = "fa-solid fa-angles-down";
-    document.querySelector(".place3 a").className = "fa-solid fa-angles-down";
-}
-
-function grabDown(stickNumber, blockPosition, blockNumber) {
-
-    console.log(stickNumber+" - "+blockPosition+" - "+blockNumber);
-    block[stickNumber][blockPosition] = blockNumber;
+    startTimerIfNeeded();
+    towers[fromTower].pop();
+    towers[toTower].push(movingDisk);
+    history.push({ from: fromTower, to: toTower });
     moves++;
-    refreshBlock();
-    refreshDisplay();
+    selectedTower = null;
+    lastDropped = { tower: toTower, disk: movingDisk };
 
-    document.querySelector(".float1").className = "float float1";
-    document.querySelector(".float2").className = "float float2";
-    document.querySelector(".float3").className = "float float3";
-    document.querySelector(".place1").style.boxShadow = "0px 15px 20px -5px #00000050, inset -10px 0px 20px 0px #00000050, inset 10px 0px 20px 0px #00000050";
-    document.querySelector(".place2").style.boxShadow = "0px 15px 20px -5px #00000050, inset -10px 0px 20px 0px #00000050, inset 10px 0px 20px 0px #00000050";
-    document.querySelector(".place3").style.boxShadow = "0px 15px 20px -5px #00000050, inset -10px 0px 20px 0px #00000050, inset 10px 0px 20px 0px #00000050";
-    document.querySelector(".place1 a").className = "fa-solid fa-angles-up";
-    document.querySelector(".place2 a").className = "fa-solid fa-angles-up";
-    document.querySelector(".place3 a").className = "fa-solid fa-angles-up";
-    
-}
+    render();
+    checkWin();
+    return true;
+  }
 
-document.querySelector(".starter").addEventListener(
-    "click",
-    function() {
-        startGame();
+  function handleTowerAction(towerIndex) {
+    if (hasWon) return;
+
+    if (selectedTower === null) {
+      if (towers[towerIndex].length === 0) return;
+      selectedTower = towerIndex;
+      render();
+    } else {
+      executeMove(selectedTower, towerIndex);
     }
-);
+  }
 
-document.querySelector(".loader").addEventListener(
-    "click",
-    function() {
-        document.querySelector(".starter").style.opacity = "1";
-        document.querySelector(".starter").innerHTML = "START";
-        document.querySelector(".starter").style.fontSize = "40px";
-        document.querySelectorAll(".place").forEach(element => {
-            element.style.display = "none";
-        });
-        randomSeries();
-        refreshBlock();
-        refreshDisplay();
+  function checkWin() {
+    const winningTower = towers.findIndex((stack) => isTowerSorted(stack));
+    if (winningTower !== -1) {
+      hasWon = true;
+      stopTimer();
+      winDetails.textContent = `Sorted on Tower ${
+        winningTower + 1
+      } in ${moves} moves • ${formatTime(seconds)}`;
+      winBanner.classList.add("visible");
+      winBanner.setAttribute("aria-hidden", "false");
+      render();
     }
-);
+  }
 
-document.querySelectorAll(".place").forEach(element => {
-        element.addEventListener(
-        "click",
-        function() {
+  function undoMove() {
+    if (history.length === 0 || hasWon) return;
+    selectedTower = null;
+    const last = history.pop();
+    const disk = towers[last.to].pop();
+    towers[last.from].push(disk);
+    moves = Math.max(0, moves - 1);
+    lastDropped = { tower: last.from, disk };
+    render();
+  }
 
-            let blockNumber = 0;
-            let blockPosition = 0;
-            let stickNumber = element.className.substring(element.className.length-1, element.className.length)
-            stickNumber--;
+  function resetGame() {
+    stopTimer();
+    dealRandomAscending();
 
-            for(let j = 5; j > -1; j--) {
-                if(block[stickNumber][j] != 0) {
-                    blockNumber = block[stickNumber][j];
-                    blockPosition = j + 1;
-                    break;
-                }
-            }
+    selectedTower = null;
+    moves = 0;
+    seconds = 0;
+    hasStarted = false;
+    hasWon = false;
+    history = [];
+    lastDropped = null;
 
-            if(button == "up") {
-                if(blockPosition != 0) {
-                    grabUp(stickNumber, blockPosition, blockNumber);
-                    button = "down";
-                }
-            } else if(button == "down") {
-                grabDown(stickNumber, blockPosition, reservedBlockNumber);
-                button = "up";
-            }
-        }
-    )}
-);
+    winBanner.classList.remove("visible");
+    winBanner.setAttribute("aria-hidden", "true");
+    render();
+  }
 
-randomSeries();
-refreshBlock();
-refreshDisplay();
+  // Pointer Drag & Drop + Click Handling
+  let dragState = null;
+
+  function findTowerAtPoint(clientX, clientY) {
+    for (let i = 0; i < towerZones.length; i++) {
+      const rect = towerZones[i].getBoundingClientRect();
+      if (
+        clientX >= rect.left &&
+        clientX <= rect.right &&
+        clientY >= rect.top - 20 &&
+        clientY <= rect.bottom + 45
+      ) {
+        return i;
+      }
+    }
+    return null;
+  }
+
+  document.addEventListener("pointerdown", (e) => {
+    if (hasWon || e.button !== 0) return;
+    const diskEl = e.target.closest(".disk.top-disk");
+    if (!diskEl || diskEl.dataset.tower === undefined) return;
+
+    const fromTower = Number(diskEl.dataset.tower);
+    const rect = diskEl.getBoundingClientRect();
+
+    dragState = {
+      fromTower,
+      sourceEl: diskEl,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      active: false,
+      clone: null,
+    };
+  });
+
+  document.addEventListener("pointermove", (e) => {
+    if (!dragState) return;
+
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+
+    if (!dragState.active && Math.hypot(dx, dy) > 6) {
+      dragState.active = true;
+      selectedTower = null;
+      const clone = dragState.sourceEl.cloneNode(true);
+      clone.classList.add("dragging");
+      clone.style.width = `${dragState.width}px`;
+      clone.style.height = `${dragState.height}px`;
+      document.body.appendChild(clone);
+      dragState.clone = clone;
+      dragState.sourceEl.classList.add("drag-ghost");
+    }
+
+    if (dragState.active && dragState.clone) {
+      dragState.clone.style.left = `${e.clientX - dragState.offsetX}px`;
+      dragState.clone.style.top = `${e.clientY - dragState.offsetY}px`;
+
+      const hoverTower = findTowerAtPoint(e.clientX, e.clientY);
+      const movingDisk =
+        towers[dragState.fromTower][towers[dragState.fromTower].length - 1];
+
+      towerZones.forEach((zone, idx) => {
+        zone.classList.toggle(
+          "tower-valid-target",
+          hoverTower === idx &&
+            idx !== dragState.fromTower &&
+            canPlace(movingDisk, idx)
+        );
+      });
+    }
+  });
+
+  document.addEventListener("pointerup", (e) => {
+    if (!dragState) return;
+
+    const state = dragState;
+    dragState = null;
+
+    if (state.active) {
+      state.clone?.remove();
+      state.sourceEl.classList.remove("drag-ghost");
+      towerZones.forEach((z) => z.classList.remove("tower-valid-target"));
+
+      const targetTower = findTowerAtPoint(e.clientX, e.clientY);
+      if (targetTower !== null) {
+        executeMove(state.fromTower, targetTower);
+      } else {
+        render();
+      }
+
+      const suppressClick = (clickEvent) => {
+        clickEvent.stopPropagation();
+      };
+      document.addEventListener("click", suppressClick, {
+        capture: true,
+        once: true,
+      });
+      setTimeout(
+        () =>
+          document.removeEventListener("click", suppressClick, {
+            capture: true,
+          }),
+        50
+      );
+    }
+  });
+
+  // Click / Keyboard on Towers
+  towerZones.forEach((zone) => {
+    zone.addEventListener("click", () => {
+      handleTowerAction(Number(zone.dataset.tower));
+    });
+
+    zone.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        handleTowerAction(Number(zone.dataset.tower));
+      }
+    });
+  });
+
+  // Global Keyboard Shortcuts
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "1" || e.key === "2" || e.key === "3") {
+      handleTowerAction(Number(e.key) - 1);
+    } else if (e.key === "Escape" && selectedTower !== null) {
+      selectedTower = null;
+      render();
+    } else if (e.key.toLowerCase() === "z") {
+      undoMove();
+    } else if (e.key.toLowerCase() === "r") {
+      resetGame();
+    }
+  });
+
+  resetBtn.addEventListener("click", resetGame);
+  playAgainBtn.addEventListener("click", resetGame);
+
+  // Initialize
+  resetGame();
+})();

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Sort the Blocks | @RAGE</title>
+    <title>Tower of Hanoi | @KK</title>
     <link rel="stylesheet" href="body-style.css" />
     <link rel="stylesheet" href="game-style.css" />
     <link rel="stylesheet" href="logo-style.css" />
@@ -17,7 +17,7 @@
     />
   </head>
   <body>
-    <button class="logo">
+    <button class="logo" aria-label="Lotus Logo">
       <div class="logo-text">L O T U S</div>
       <div class="logo-container">
         <div class="element-container">
@@ -67,103 +67,91 @@
         </div>
       </div>
     </button>
-    <button class="fa-solid fa-arrow-right-rotate loader"></button>
+
+    <button
+      class="fa-solid fa-arrow-right-rotate loader"
+      id="reset-btn"
+      title="Reset Puzzle (R)"
+      aria-label="Reset Puzzle"
+    ></button>
+
     <div class="container">
       <span class="header">
-        <h1 class="heading">Sort the Blocks Puzzle</h1>
+        <h1 class="heading">Tower of Hanoi</h1>
         <hr />
         <h3 class="heading credits">
           A Puzzle Game by
           <b
             ><a
-              href="https://www.instagram.com/69_rage_42/"
+              href="https://www.linkedin.com/in/koustab-koley/"
               target="_blank"
               style="text-decoration: none; color: #339299"
-              >@RAGE</a
+              >@Koustab Koley</a
             ></b
           >
         </h3>
       </span>
     </div>
 
-    <button class="starter">START</button>
+    <main class="board" id="game-board">
+      <div class="stage" id="stage">
+        <div class="towers-row">
+          <div class="tower-zone" data-tower="0" tabindex="0" aria-label="Tower 1">
+            <div class="float-slot" id="float-0"></div>
+            <div class="tower-assembly">
+              <div class="tower-stick"></div>
+              <div class="blocks-stack" id="stack-0"></div>
+            </div>
+          </div>
 
-    <div class="body">
-      <div class="element">
-        <div class="float float1"></div>
-        <div class="holder">
-          <div class="stick"></div>
+          <div class="tower-zone" data-tower="1" tabindex="0" aria-label="Tower 2">
+            <div class="float-slot" id="float-1"></div>
+            <div class="tower-assembly">
+              <div class="tower-stick"></div>
+              <div class="blocks-stack" id="stack-1"></div>
+            </div>
+          </div>
 
-          <div id="stick1-block6" class="block0"></div>
-          <div id="stick1-block5" class="block0"></div>
-          <div id="stick1-block4" class="block0"></div>
-          <div id="stick1-block3" class="block0"></div>
-          <div id="stick1-block2" class="block0"></div>
-          <div id="stick1-block1" class="block0"></div>
-
-          <div class="plate"></div>
+          <div class="tower-zone" data-tower="2" tabindex="0" aria-label="Tower 3">
+            <div class="float-slot" id="float-2"></div>
+            <div class="tower-assembly">
+              <div class="tower-stick"></div>
+              <div class="blocks-stack" id="stack-2"></div>
+            </div>
+          </div>
         </div>
-        <div class="display1"></div>
-        <button class="place place1">
-          <a class="fa-solid fa-angles-up"></a>
-        </button>
+
+        <div class="wood-base">
+          <div class="base-label" data-tower-label="0">Tower 1</div>
+          <div class="base-label" data-tower-label="1">Tower 2</div>
+          <div class="base-label" data-tower-label="2">Tower 3</div>
+        </div>
       </div>
 
-      <div class="element">
-        <div class="float float2"></div>
-        <div class="holder">
-          <div class="stick"></div>
-
-          <div id="stick2-block6" class="block6"></div>
-          <div id="stick2-block5" class="block5"></div>
-          <div id="stick2-block4" class="block4"></div>
-          <div id="stick2-block3" class="block3"></div>
-          <div id="stick2-block2" class="block2"></div>
-          <div id="stick2-block1" class="block1"></div>
-
-          <div class="plate"></div>
+      <div class="win-banner" id="win-banner" aria-hidden="true">
+        <div class="win-card">
+          <div class="win-icon"><i class="fa-solid fa-trophy"></i></div>
+          <h2 class="win-title">Puzzle Solved!</h2>
+          <p class="win-details" id="win-details"></p>
+          <button class="win-replay" id="play-again-btn">Play Again</button>
         </div>
-        <div class="display2"></div>
-        <button class="place place2">
-          <a class="fa-solid fa-angles-up"></a>
-        </button>
       </div>
-
-      <div class="element">
-        <div class="float float3"></div>
-        <div class="holder">
-          <div class="stick"></div>
-
-          <div id="stick3-block6" class="block0"></div>
-          <div id="stick3-block5" class="block0"></div>
-          <div id="stick3-block4" class="block0"></div>
-          <div id="stick3-block3" class="block0"></div>
-          <div id="stick3-block2" class="block0"></div>
-          <div id="stick3-block1" class="block0"></div>
-
-          <div class="plate"></div>
-        </div>
-        <div class="display3"></div>
-        <button class="place place3">
-          <a class="fa-solid fa-angles-up"></a>
-        </button>
-      </div>
-    </div>
+    </main>
 
     <script>
-        const logo = document.querySelector(".logo");
-        const BLOOM_MS = 7500;
-        const UNBLOOM_MS = 2500;
+      const logo = document.querySelector(".logo");
+      const BLOOM_MS = 7500;
+      const UNBLOOM_MS = 2500;
 
-        function cycleBloom(shouldBloom) {
-          logo.classList.toggle("bloomed", shouldBloom);
-             setTimeout(
-                 () => cycleBloom(!shouldBloom),
-                shouldBloom ? BLOOM_MS : UNBLOOM_MS,
-            );
-        }
-        setTimeout(() => cycleBloom(true), UNBLOOM_MS);
-      </script>
+      function cycleBloom(shouldBloom) {
+        logo.classList.toggle("bloomed", shouldBloom);
+        setTimeout(
+          () => cycleBloom(!shouldBloom),
+          shouldBloom ? BLOOM_MS : UNBLOOM_MS
+        );
+      }
+      setTimeout(() => cycleBloom(true), UNBLOOM_MS);
+    </script>
     <script src="main.js"></script>
   </body>
 </html>
