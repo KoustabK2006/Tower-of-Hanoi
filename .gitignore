@@ -3,25 +3,18 @@
 Thumbs.db
 desktop.ini
 
-# Editor / IDE
+# Editor settings
 .vscode/
 .idea/
 *.swp
-*.swo
-
-# Dependencies & build (in case you add tooling later)
-node_modules/
-dist/
-build/
+*~
 
 # Logs
 *.log
-npm-debug.log*
 
-# Environment files
+# Local environment files
 .env
 .env.*
 
-# Temporary files
-*.tmp
-*.bak
+# Dependencies (if added later)
+node_modules/
