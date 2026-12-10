@@ -119,11 +119,12 @@ const logo = document.querySelector(".logo");
     border-top: none;
     border-left: none;
     border-radius: 0 0 3em 0;
-    background: linear-gradient(
+    background-color: hsla(340, 100%, 30%, 0.5);
+    /* background: linear-gradient(
         145deg,
         rgba(255, 255, 255, 0.2) 0%,
         rgba(234, 234, 207, 0.1) 100%
-    );
+    ); */
     -webkit-backdrop-filter: blur(26px) saturate(140%);
     backdrop-filter: blur(40px) saturate(140%); /* Adjust Backdrop blur from here */
     box-shadow:
